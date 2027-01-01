@@ -3,19 +3,28 @@ name: Build LPMenu TIPA
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: macos-15
 
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Show source files
+        run: |
+          ls -la
+          test -f ContentView.swift
+          test -f LPMenuApp.swift
 
-      - name: Generate project
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+
+      - name: Generate Xcode project
         run: |
           cat > project.yml <<'EOF'
           name: LPMenu
@@ -32,12 +41,13 @@ jobs:
               settings:
                 base:
                   PRODUCT_BUNDLE_IDENTIFIER: com.lpmenu.lpmenu
-                  SWIFT_VERSION: 5.0
+                  SWIFT_VERSION: "5.0"
                   TARGETED_DEVICE_FAMILY: "1,2"
           EOF
+
           xcodegen generate
 
-      - name: Build
+      - name: Build iOS app
         run: |
           xcodebuild \
             -project LPMenu.xcodeproj \
@@ -51,13 +61,17 @@ jobs:
       - name: Package TIPA
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/LPMenu.app Payload/
+          cp -R build/Build/Products/Release-iphoneos/LPMenu.app Payload/LPMenu.app
           cd Payload
           zip -r ../LPMenu.tipa LPMenu.app
           cd ..
+
+          test -f LPMenu.tipa
+          ls -lh LPMenu.tipa
 
       - name: Upload TIPA
         uses: actions/upload-artifact@v4
         with:
           name: LPMenu-TIPA
           path: LPMenu.tipa
+          if-no-files-found: error
