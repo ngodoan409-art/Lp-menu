@@ -1,0 +1,54 @@
+name: Build LPMenu TIPA
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: |
+          cat > project.yml <<'EOF'
+          name: LPMenu
+          options:
+            bundleIdPrefix: com.lpmenu
+          targets:
+            LPMenu:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - ContentView.swift
+                - LPMenuApp.swift
+          EOF
+          xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild \
+            -project LPMenu.xcodeproj \
+            -scheme LPMenu \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package TIPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/LPMenu.app Payload/
+          zip -r LPMenu.tipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LPMenu-TIPA
+          path: LPMenu.tipa
