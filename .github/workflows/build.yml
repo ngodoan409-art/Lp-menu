@@ -6,10 +6,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -28,6 +29,11 @@ jobs:
               sources:
                 - ContentView.swift
                 - LPMenuApp.swift
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.lpmenu.lpmenu
+                  SWIFT_VERSION: 5.0
+                  TARGETED_DEVICE_FAMILY: "1,2"
           EOF
           xcodegen generate
 
@@ -44,11 +50,14 @@ jobs:
 
       - name: Package TIPA
         run: |
-          mkdir Payload
+          mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/LPMenu.app Payload/
-          zip -r LPMenu.tipa Payload
+          cd Payload
+          zip -r ../LPMenu.tipa LPMenu.app
+          cd ..
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload TIPA
+        uses: actions/upload-artifact@v4
         with:
           name: LPMenu-TIPA
           path: LPMenu.tipa
